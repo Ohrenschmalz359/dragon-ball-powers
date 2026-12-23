@@ -60,6 +60,7 @@ from dragon_ball_powers.primitives import (
     get_quality,
 )
 from dragon_ball_powers.ui import UIController
+from dragon_ball_powers.vanish import Vanish
 from dragon_ball_powers.virtual_camera import VirtualCamera, device_settings
 
 if TYPE_CHECKING:
@@ -273,6 +274,7 @@ class App:
         self._vcam_saved_enabled: bool | None = None    # saved choice while --virtual-camera overrides it
         self.quality: QualityPreset = get_quality("high")
         self.render_list = RenderList()
+        self.vanish = Vanish()                          # hand on forehead = invisible
         self.using_test_pattern = bool(args.test_pattern)
 
         self._window = _PygameWindow()
@@ -628,6 +630,10 @@ class App:
             self.apply_action(UIAction("toggle_debug"), now)
         elif key == pygame.K_v:
             self.apply_action(UIAction("toggle_virtual_camera"), now)
+        elif key == pygame.K_b:
+            self.vanish.start_capture(now)
+        elif key == pygame.K_i:
+            self.vanish.toggle()
         elif key == pygame.K_h:
             self.settings.ui.show_hud = not self.settings.ui.show_hud
             self._mark_dirty()
@@ -818,6 +824,12 @@ class App:
             # Gestures are used for calibration only; keyboard controls keep working.
             signals = GestureSignals(tracking_ok=signals.tracking_ok)
             events = []
+        else:
+            self.vanish.update_gesture(self._latest_tf, now)
+        if self.vanish.hidden:
+            # No attacks or callouts while invisible.
+            signals = GestureSignals(tracking_ok=signals.tracking_ok)
+            events = []
 
         self.abilities.update(now, dt, self._latest_tf, body, signals, events, self.manual)
         self.manual.trigger_pressed = False
@@ -857,9 +869,15 @@ class App:
         notice, self._camera_notice = self._camera_notice, None
         if notice is not None:
             self.ui.notify(*notice)
-        scene = self._scene_input(now)
+        camera = self.settings.camera
+        scene = self.vanish.compose(self._scene_input(now), self._latest_tf, (camera.index, camera.mirror), now)
+        for text, level in self.vanish.messages:
+            self.ui.notify(text, level, duration=3.0)
+        self.vanish.messages.clear()
         self.render_list.clear()
         self.effects.collect(self.render_list)
+        if self.vanish.hidden:
+            self.render_list.clear()      # effects would show where the person is
         win_w, win_h = self._window_size
         view = compute_view_transform(scene.scene_size[0], scene.scene_size[1], win_w, win_h,
                                       self.settings.ui.fit_mode)
