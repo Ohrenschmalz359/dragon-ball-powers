@@ -283,6 +283,8 @@ Sensitivity can also be changed with `[` / `]` or in the settings panel.
 | **1** / **2** / **3** | select Ki Charge / Kamehameha / Energy Burst |
 | **4** | toggle Power Aura |
 | **V** | video-call output (virtual camera) on / off |
+| **B** | photograph the empty room for invisibility (5 s to leave the picture) |
+| hand on forehead, or **I** | disappear / reappear (needs the room photo) |
 | **← → ↑ ↓** | aim keyboard attacks; **0** = automatic aim (towards the camera) |
 | **F** or **F11** | fullscreen cinematic mode |
 | **C** | start / cancel calibration |
